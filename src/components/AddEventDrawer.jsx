@@ -17,11 +17,13 @@ import {
 import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { toaster } from "../components/ui/toaster";
-import { useEvents } from '../EventsContext';
+import { useEvents } from "../EventsContext";
+import { useNavigate } from "react-router-dom";
 
 export const AddEventDrawer = ({ isOpen, onClose, onCreated }) => {
   const [categories, setCategories] = useState([]);
   const { reload } = useEvents();
+  const navigate = useNavigate();
 
   const {
     control,
@@ -42,7 +44,9 @@ export const AddEventDrawer = ({ isOpen, onClose, onCreated }) => {
 
   async function fetchCategories() {
     try {
-      const response = await fetch("http://localhost:3000/categories");
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/categories`
+      );
       if (!response.ok) throw new Error("Failed to load categories");
       const data = await response.json();
       setCategories(data);
@@ -56,41 +60,47 @@ export const AddEventDrawer = ({ isOpen, onClose, onCreated }) => {
   }, [isOpen]);
 
   const onSubmit = async (data) => {
-  const payload = {
-    ...data,
-    categoryIds: (data.categoryIds ?? []).map(Number),
-  };
+    const payload = {
+      ...data,
+      categoryIds: (data.categoryIds ?? []).map(Number),
+    };
 
-  const res = await fetch("http://localhost:3000/events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+    const res = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL}/events`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
 
-  if (!res.ok) {
+    if (!res.ok) {
+      toaster.create({
+        title: "Create failed",
+        description: "Could not create the event. Try again later.",
+        type: "error",
+      });
+      return;
+    }
+
+    const createdEvent = await res.json();
+
     toaster.create({
-      title: "Create failed",
-      description: "Could not create the event. Try again later.",
-      type: "error",
+      title: "Event created",
+      description: "Your event has been successfully added.",
+      type: "success",
     });
-    return;
-  }
-onCreated?.();
 
+    reset();
+    onClose();
 
-  toaster.create({
-    title: "Event created",
-    description: "Your event has been successfully added.",
-    type: "success",
-  });
+    await reload();
 
-  reset();
-  onClose();
+    // Navigate straight to the newly created event detail page
+    navigate(`/event/${createdEvent.id}`);
 
-  await reload();
-
-  onCreated?.();
-};
+    onCreated?.();
+  };
 
   return (
     <DrawerRoot
@@ -119,11 +129,10 @@ onCreated?.();
                 {errors.title && (
                   <Text color="red.500">{errors.title.message}</Text>
                 )}
+
                 <Text fontWeight="semibold">Description</Text>
-                <Textarea
-                  placeholder="Description"
-                  {...register("description")}
-                />
+                <Textarea placeholder="Description" {...register("description")} />
+
                 <Text fontWeight="semibold">Image</Text>
                 <Input placeholder="Image URL" {...register("image")} />
 
@@ -195,11 +204,7 @@ onCreated?.();
               <Button variant="ghost" onClick={onClose} type="button">
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                colorPalette="teal"
-                loading={isSubmitting}
-              >
+              <Button type="submit" colorPalette="teal" loading={isSubmitting}>
                 Create
               </Button>
             </DrawerFooter>

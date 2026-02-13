@@ -21,7 +21,7 @@ import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useMemo } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { toaster } from "../components/ui/toaster";
-import { useEvents } from "../EventsContext"; 
+import { useEvents } from "../EventsContext";
 
 function toDatetimeLocalValue(isoString) {
   if (!isoString) return "";
@@ -52,8 +52,7 @@ export const EventPage = () => {
 
   // Find current event from context list
   const event = useMemo(() => {
-    const idNum = Number(eventId);
-    return (events ?? []).find((e) => e.id === idNum);
+    return (events ?? []).find((e) => String(e.id) === String(eventId));
   }, [events, eventId]);
 
   const { open, onOpen, onClose } = useDisclosure();
@@ -114,11 +113,14 @@ export const EventPage = () => {
       categoryIds: (data.categoryIds ?? []).map(Number),
     };
 
-    const res = await fetch(`http://localhost:3000/events/${event.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const res = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL}/events/${event.id}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
 
     if (!res.ok) {
       toaster.create({
@@ -142,37 +144,38 @@ export const EventPage = () => {
   };
 
   const onDelete = async () => {
-  if (!event) return;
+    if (!event) return;
 
-  const confirmed = window.confirm("Are you sure you want to delete this event?");
-  if (!confirmed) return;
+    const confirmed = window.confirm("Are you sure you want to delete this event?");
+    if (!confirmed) return;
 
-  const res = await fetch(`http://localhost:3000/events/${event.id}`, {
-    method: "DELETE",
-  });
+    const res = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL}/events/${event.id}`,
+      { method: "DELETE" }
+    );
 
-  if (!res.ok) {
+    if (!res.ok) {
+      toaster.create({
+        title: "Delete failed",
+        description: "Could not delete the event. Try again later.",
+        type: "error",
+      });
+      return;
+    }
+
+    // Leave the page immediately
+    navigate("/", { replace: true });
+
+    // Show toast after navigation
     toaster.create({
-      title: "Delete failed",
-      description: "Could not delete the event. Try again later.",
-      type: "error",
+      title: "Event deleted",
+      description: "The event has been successfully removed.",
+      type: "success",
     });
-    return;
-  }
-
-  // Leave the page immediately
-  navigate("/", { replace: true });
-
-  // Show toast after navigation
-  toaster.create({
-    title: "Event deleted",
-    description: "The event has been successfully removed.",
-    type: "success",
-  });
 
 
-  reload();
-};
+    reload();
+  };
 
   // Loading / not found states
   if (loading) {

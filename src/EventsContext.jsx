@@ -11,8 +11,8 @@ export const EventsProvider = ({ children }) => {
     setLoading(true);
     try {
       const [eRes, cRes] = await Promise.all([
-        fetch("http://localhost:3000/events"),
-        fetch("http://localhost:3000/categories"),
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/events`),
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/categories`),
       ]);
 
       if (!eRes.ok || !cRes.ok) {

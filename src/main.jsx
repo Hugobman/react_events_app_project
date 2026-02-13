@@ -6,7 +6,7 @@ import { Provider } from "./components/ui/provider";
 import { Root } from "./components/Root";
 import { EventsPage } from "./pages/EventsPage";
 import { EventPage } from "./pages/EventPage";
-import { EventsProvider } from "./EventsContext"; // or "../context/EventsContext" depending on your file
+import { EventsProvider } from "./EventsContext";
 import { ContactPage } from "./pages/ContactPage";
 
 const router = createBrowserRouter([
